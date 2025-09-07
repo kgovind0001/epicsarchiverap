@@ -74,11 +74,16 @@ repositories {
 		name = "libs dir"
 		dir("lib")
 	}
+	// flatDir {
+	//	name = "libs dir"
+	//	dir("svg_viewer") // No longer needed - using local directory directly
+	// }
 	flatDir {
 		name = "test libs dir"
 		dir("lib/test")
 	}
 	maven { url = uri("https://clojars.org/repo") }
+	maven { url = uri("https://jitpack.io") }
 	ivy {
 		url = uri("https://github.com/")
 		patternLayout { artifact("/[organisation]/[module]/archive/[revision].[ext]") }
@@ -86,14 +91,14 @@ repositories {
 	}
 }
 
-val viewer: Configuration by configurations.creating
+// val viewer: Configuration by configurations.creating // No longer needed - using local directory
 
 dependencies {
 	// Local JARs
 	implementation(files("lib/jamtio_071005.jar", "lib/redisnio_0.0.1.jar"))
 
-	// GitHub dependency via Ivy
-	viewer("archiver-appliance:svg_viewer:v1.2.1@zip")
+	// Local svg_viewer directory (no longer using GitHub dependency)
+	// viewer("kgovind0001:svg_viewer:v1.0.1@zip")
 
 	// Provided by Servlet Container (e.g., Tomcat)
 	implementation("org.apache.tomcat:tomcat-servlet-api:9.0.74")
@@ -227,24 +232,16 @@ tasks.register<JavaExec>("syncStaticContentHeaderFooters") {
 	classpath = sourceSets.main.get().runtimeClasspath
 }
 
-tasks.register<Zip>("stageSvgViewer") {
+tasks.register<Copy>("stageSvgViewer") {
 	group = "Staging"
-	description = "Copy svg viewer project for assembling"
+	description = "Copy svg viewer project from local directory for assembling"
 
-	val archPath = viewer.singleFile
-
-	from(zipTree(archPath)) {
-		include("svg_viewer-*/**")
-
-		eachFile {
-			val newPath = RelativePath(true, *relativePath.segments.drop(1).toTypedArray())
-			relativePath = newPath
-		}
+	from(project.projectDir.resolve("svg_viewer")) {
+		exclude("README.md", "requirements.txt", "viewer.zip", ".git/**", ".gitignore", ".project", ".pydevproject", ".settings/**")
 	}
 
-	archiveFileName.set("viewer.zip")
+	into(stageDir.asFile.resolve("org/epics/archiverappliance/retrieval/staticcontent/viewer"))
 	includeEmptyDirs = false
-	destinationDirectory.set(stageDir.asFile.resolve("org/epics/archiverappliance/retrieval/staticcontent"))
 }
 
 tasks.register("sitespecificantscript") {

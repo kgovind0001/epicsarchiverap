@@ -22,6 +22,8 @@ To build simply run:
 
 ```bash
 gradle
+
+./gradlew engineWar etlWar mgmtWar retrievalWar -x test
 ```
 
 The resulting distribution can then be found in the `build/distributions` folder. To build for a sitespecific customised
